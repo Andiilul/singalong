@@ -9,7 +9,7 @@
 </head>
 <body>
   <main>
-    <div id="move-tools" hidden><span id="move-handle" data-i18n="dragOverlay">Drag here to move</span><button id="finish-moving" type="button">Done</button></div>
+    <div id="move-tools" hidden><div id="move-handle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18m-12-6 3-3 3 3m-6 12 3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3"/></svg><span>Drag to move</span></div></div>
     <p class="status">Spotify Desktop</p>
     <p class="current">Putar lagu di Spotify Desktop</p>
     <p class="next"></p>
@@ -29,6 +29,7 @@
   <button id="settings-menu" type="button" aria-label="Buka pengaturan" title="Buka pengaturan"><svg stroke="currentColor" fill="none" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true" focusable="false" height="20" width="20" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"></path></svg></button>
   <button id="resync" type="button" aria-label="Sinkronkan ulang Spotify dan lirik" title="Sinkronkan ulang Spotify dan lirik"><svg stroke="currentColor" fill="none" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true" focusable="false" height="20" width="20" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"></path></svg></button>
   <button id="toggle-controller" type="button" aria-label="Sembunyikan kontrol playback" title="Sembunyikan kontrol playback" aria-expanded="true"><svg stroke="currentColor" fill="none" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true" focusable="false" height="20" width="20" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"></path></svg></button>
+  <button id="move-overlay-shortcut" type="button" hidden aria-label="Move SingAlong Overlay" title="Move SingAlong Overlay" aria-pressed="false"><svg stroke="currentColor" fill="none" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18M3 12h18m-12-6 3-3 3 3m-6 12 3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3"/></svg></button>
   <button id="exit-overlay" type="button" aria-label="Exit SingAlong" title="Exit SingAlong"><svg stroke="currentColor" fill="none" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true" focusable="false" height="20" width="20" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M5.636 5.636a9 9 0 1 0 12.728 0M12 3v9"></path></svg></button>
   <aside id="game-notice" role="status" hidden>
     <strong>Mode Game aktif</strong>

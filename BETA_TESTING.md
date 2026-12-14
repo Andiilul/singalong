@@ -78,7 +78,7 @@ M01    | Tidak diuji | Hanya punya satu monitor
 | ID | Yang dilakukan | Hasil yang diharapkan |
 | --- | --- | --- |
 | P01 | Buka settings lewat hamburger overlay. | Settings terlihat di depan overlay dan semua pengaturan dapat dijangkau dengan scroll. |
-| P02 | Ubah warna dan opacity background, lalu warna dan opacity teks. | Background dan teks dapat diatur secara terpisah. Mengubah opacity background tidak ikut meredupkan teks. |
+| P02 | Coba semua palette, lalu atur opacity background dan teks secara terpisah. | Pasangan warna berubah sesuai pilihan, ada preview/indikator aktif, dan opacity background tidak ikut meredupkan teks. |
 | P03 | Coba anchor kiri/tengah/kanan dan atas/tengah/bawah, termasuk padding 0. | Posisi mengikuti tepi layar monitor terpilih. Padding 0 menempelkan panel ke tepi layar; padding sumbu tengah nonaktif. Jika keduanya tengah, kontrol padding disembunyikan. |
 | P04 | Ubah font ke 18, 26, dan 48 px memakai slider dan input angka. | Ukuran lirik berubah; baris berikutnya lebih kecil. Panel menyesuaikan tinggi, teks tidak bertumpuk dengan controller, dan anchor tetap benar. |
 | P05 | Ubah lebar panel kecil/besar sebanyak 10 kali, termasuk saat font 48 px. | Lebar mengikuti nilai yang dipilih tanpa terus membesar sendiri. Lirik maksimal dua baris per bagian dan panel tetap pada anchor yang dipilih. |
@@ -86,14 +86,14 @@ M01    | Tidak diuji | Hanya punya satu monitor
 | P07 | Tekan Reset sizes. | Font kembali ke 26 px dan lebar ke 680 px, dibatasi lebar monitor jika layarnya lebih kecil. |
 | P08 | Ganti bahasa Inggris/Indonesia; periksa settings, tooltip overlay, tray, dan konfirmasi keluar. Restart aplikasi. | Label mengikuti bahasa pilihan dan bahasa tetap tersimpan setelah restart. Lirik tidak diterjemahkan. |
 
-**Perilaku versi saat ini:** pilihan bahasa disimpan. Pengaturan tampilan, ukuran, monitor, dan posisi masih kembali ke default setelah restart; catat sebagai masukan jika kamu ingin pengaturan ini ikut disimpan.
+**Perilaku 0.4.1:** pengaturan disimpan otomatis di settings.json dalam direktori data pengguna. Coba ganti palette, opacity, font, lebar, click-through, hover fading, visibilitas controller, posisi free/anchor, dan posisi jendela settings, lalu keluar normal dan buka lagi. Semua harus pulih, kecuali pilihan monitor serta state moving/hidden. Startup memakai monitor utama dan posisi tetap bisa dijangkau. Menghapus/mengedit JSON tidak diperlukan untuk tes pengguna biasa.
 
 ### Posisi bebas
 
 - Aktifkan Posisi bebas di bagian Position: semua anchor dan padding harus nonaktif, sementara tombol Pindahkan aktif.
-- Sebelum menekan Pindahkan, overlay tidak boleh bisa digeser. Setelah ditekan, gunakan handle khusus untuk memindahkan overlay; ukuran tidak boleh bertambah meski digeser berulang.
-- Tekan Selesai atau Esc: posisi kembali terkunci. Memasuki Game Mode atau menutup settings juga mengunci pemindahan.
-- Nonaktifkan Posisi bebas: anchor dan padding kembali berfungsi. Periksa nomor versi pada overlay sesuai versi yang diuji.
+- Sebelum menekan Pindahkan, overlay tidak boleh bisa digeser. Saat posisi bebas aktif, ikon move empat arah muncul di kiri atas, di kanan panah controller. Tombol Pindahkan di settings dan ikon tersebut harus membuka mode yang sama: settings sembunyi sementara, tombol move berubah warna, dan area drag solid kontras muncul. Ukuran tidak boleh bertambah meski digeser berulang.
+- Toolbar Selesai terpisah harus muncul di tengah bawah monitor terpilih dan tidak ikut berpindah saat panel digeser. Tekan Selesai atau Esc: posisi terkunci dan settings kembali bila sebelumnya terbuka. Hover fading harus nonaktif selama Move lalu kembali mengikuti preferensi semula. Memasuki Game Mode membatalkan mode pindah dan menghapus toolbar.
+- Nonaktifkan Posisi bebas: anchor dan padding kembali berfungsi. Aktifkan kembali: posisi bebas sebelumnya dipulihkan. Ulangi setelah restart dan pastikan mode moving tidak otomatis aktif. Periksa nomor versi pada overlay sesuai versi yang diuji.
 
 ## 5. Multi-monitor — opsional
 

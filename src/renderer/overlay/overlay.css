@@ -1,6 +1,6 @@
 @font-face {
   font-family: "SingAlong Lyrics";
-  src: url("./font/Spotify-Font.ttf") format("truetype");
+  src: url("../../../assets/fonts/Spotify-Font.ttf") format("truetype");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -252,6 +252,28 @@ p {
 }
 
 #app-version { margin-top: 5px; font: 10px "Segoe UI", sans-serif; color: var(--lyrics-next-color, #c5c2d3); opacity: 0.7; }
-#move-tools:not([hidden]) { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 26px 0 10px; }
-#move-handle { padding: 8px 12px; border: 1px dashed #bba6ff; border-radius: 8px; cursor: move; touch-action: none; color: #e4d9ff; }
-#finish-moving { padding: 8px 12px; border: 0; border-radius: 8px; background: #bba6ff; color: #211d31; cursor: pointer; }
+#move-overlay-shortcut {
+  position: absolute; top: 12px; left: 84px; width: 30px; height: 30px;
+  display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px;
+  color: white; background: rgb(14 15 22 / 85%); cursor: pointer;
+}
+#move-overlay-shortcut[hidden], #move-tools[hidden] { display: none; }
+#move-overlay-shortcut svg { width: 20px; height: 20px; pointer-events: none; }
+#move-overlay-shortcut:hover { background: #363544; }
+#move-overlay-shortcut.active { background: #c4afff; color: #201530; box-shadow: 0 0 0 1px #eee5ff; }
+#move-overlay-shortcut:disabled { opacity: 0.45; cursor: default; }
+.free-positioning .status { margin-left: 68px; margin-right: 32px; }
+#settings-menu, #resync, #toggle-controller, #exit-overlay, #move-overlay-shortcut { z-index: 4; }
+.moving main { opacity: 1; }
+#move-tools:not([hidden]) {
+  position: absolute; inset: 6px; z-index: 3;
+  display: grid; place-items: center; border-radius: 18px;
+  background: #14101f; border: 2px dashed #f6f0ff;
+  box-shadow: 0 0 0 2px #08060d, inset 0 0 0 2px #08060d;
+}
+#move-handle {
+  width: 100%; height: 100%; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 10px; cursor: move;
+  touch-action: none; color: #f5eeff; font: 600 15px "Segoe UI", sans-serif;
+}
+#move-handle svg { width: 28px; height: 28px; fill: none; stroke: #c4afff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }

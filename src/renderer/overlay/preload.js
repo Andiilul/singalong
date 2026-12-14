@@ -11,6 +11,7 @@ let playbackPlaying = false;
 let controlPending = false;
 let translations = {};
 let messageKey = '';
+let layoutReadySent = false;
 const t = key => translations[key] ?? key;
 function showMessage(key) {
   messageKey = key;
@@ -46,7 +47,10 @@ window.addEventListener('DOMContentLoaded', () => {
   handle.addEventListener('pointercancel', stopDrag);
   handle.addEventListener('lostpointercapture', stopDrag);
   window.addEventListener('blur', stopDrag);
-  document.getElementById('finish-moving').addEventListener('click', () => ipcRenderer.send('finish-overlay-move'));
+  const moveShortcut = document.getElementById('move-overlay-shortcut');
+  moveShortcut.addEventListener('mouseenter', () => ipcRenderer.send('overlay-menu-hover', true));
+  moveShortcut.addEventListener('mouseleave', () => ipcRenderer.send('overlay-menu-hover', false));
+  moveShortcut.addEventListener('click', () => ipcRenderer.send('toggle-overlay-move'));
   window.addEventListener('keydown', event => {
     if (event.key === 'Escape') ipcRenderer.send('finish-overlay-move');
   });
@@ -106,6 +110,7 @@ window.addEventListener('DOMContentLoaded', () => {
   toggleController.addEventListener('mouseleave', () => ipcRenderer.send('overlay-menu-hover', false));
   toggleController.addEventListener('click', () => {
     const hidden = document.body.classList.toggle('controller-hidden');
+    ipcRenderer.send('set-controller-visible', !hidden);
     const label = t(hidden ? 'showControls' : 'hideControls');
     toggleController.title = label;
     toggleController.setAttribute('aria-label', label);
@@ -153,12 +158,22 @@ ipcRenderer.on('lyrics-hover', (_event, hovered) => {
   document.body.classList.toggle('lyrics-hovered', hovered);
 });
 
-ipcRenderer.on('overlay-state', (_event, { gameMode, moveMode, version, fontSize, backgroundOpacity, textOpacity, textColor, reduceOpacityOnHover, backgroundColor, language, translations: messages }) => {
+ipcRenderer.on('overlay-state', (_event, { gameMode, moveMode, freePositioning, showPlaybackControls, version, fontSize, backgroundOpacity, textOpacity, textColor, reduceOpacityOnHover, backgroundColor, language, translations: messages }) => {
   translations = messages;
   document.getElementById('app-version').textContent = `SingAlong v${version}`;
   document.getElementById('move-tools').hidden = !moveMode;
-  document.getElementById('move-handle').textContent = t('dragOverlay');
-  document.getElementById('finish-moving').textContent = t('finishMoving');
+  document.querySelector('#move-handle span').textContent = t('dragOverlay');
+  document.body.classList.toggle('moving', moveMode);
+  document.body.classList.toggle('free-positioning', freePositioning);
+  document.body.classList.toggle('controller-hidden', !showPlaybackControls);
+  const moveShortcut = document.getElementById('move-overlay-shortcut');
+  moveShortcut.hidden = !freePositioning;
+  moveShortcut.disabled = gameMode;
+  moveShortcut.classList.toggle('active', moveMode);
+  moveShortcut.setAttribute('aria-pressed', String(moveMode));
+  moveShortcut.title = t(moveMode ? 'moving' : 'moveOverlay');
+  moveShortcut.setAttribute('aria-label', moveShortcut.title);
+  document.getElementById('toggle-controller').setAttribute('aria-expanded', String(showPlaybackControls));
   document.documentElement.lang = language;
   document.querySelector('#game-notice strong').textContent = t('gameMode');
   document.querySelector('#game-notice p').textContent = t('gameSubtitle');
@@ -175,7 +190,14 @@ ipcRenderer.on('overlay-state', (_event, { gameMode, moveMode, version, fontSize
   style.setProperty('--overlay-background', `${backgroundColor}${alpha(backgroundOpacity)}`);
   style.setProperty('--lyrics-color', `${textColor}${alpha(textOpacity)}`);
   style.setProperty('--lyrics-next-color', `${textColor}${alpha(textOpacity * 0.72)}`);
-  style.setProperty('--overlay-hover-opacity', reduceOpacityOnHover ? 0.35 : 1);
+  style.setProperty('--overlay-hover-opacity', reduceOpacityOnHover && !moveMode ? 0.35 : 1);
+
+  if (!layoutReadySent) {
+    layoutReadySent = true;
+    document.fonts.ready.then(() => requestAnimationFrame(() => {
+      ipcRenderer.send('overlay-layout-ready');
+    }));
+  }
 
   if (gameMode !== wasInGameMode) {
     wasInGameMode = gameMode;

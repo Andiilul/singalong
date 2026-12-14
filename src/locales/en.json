@@ -64,5 +64,13 @@
   "moveOverlay": "Move SingAlong Overlay",
   "finishMoving": "Done",
   "dragOverlay": "Drag here to move",
-  "moveHelp": "Enable free positioning, then use Move to unlock the drag handle. Click Done or press Esc to lock again. Moving is disabled in Game Mode."
+  "moveHelp": "Choose Move to temporarily hide settings and unlock the drag zone. Use the separate Done toolbar or Esc to lock again. Moving is disabled in Game Mode.",
+  "moving": "Moving…",
+  "palette": "Palette",
+  "paletteHelp": "Matched background and text colors. Adjust their opacity separately below.",
+  "themeMidnight": "Midnight",
+  "themeLavender": "Lavender",
+  "themeForest": "Forest",
+  "themeRose": "Rose",
+  "themeLight": "Light"
 }

@@ -22,7 +22,7 @@ async function findLyrics(track, signal) {
   if (track.artist) url.searchParams.set('artist_name', track.artist);
   const response = await net.fetch(url, {
     signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
-    headers: { 'User-Agent': `SingAlong/${require('./package.json').version}` },
+    headers: { 'User-Agent': `SingAlong/${require('../../package.json').version}` },
   });
   if (!response.ok) throw new Error(`LRCLIB HTTP ${response.status}`);
 

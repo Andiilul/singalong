@@ -6,7 +6,7 @@ const { PlaybackClock } = require('./playback-clock');
 
 function followSpotify(publish, onFullscreenChange) {
   const helper = spawn('powershell.exe', [
-    '-NoProfile', '-NonInteractive', '-File', path.join(__dirname, 'spotify.ps1'),
+    '-NoProfile', '-NonInteractive', '-File', path.join(__dirname, '../helpers/spotify.ps1'),
     '-SingAlongProcessId', String(process.pid),
   ], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
   const output = createInterface({ input: helper.stdout });
@@ -120,7 +120,7 @@ function followSpotify(publish, onFullscreenChange) {
         return;
       }
       const child = spawn('powershell.exe', [
-        '-NoProfile', '-NonInteractive', '-File', path.join(__dirname, 'spotify.ps1'),
+        '-NoProfile', '-NonInteractive', '-File', path.join(__dirname, '../helpers/spotify.ps1'),
         ...args,
         '-ExpectedTitle', track.title, '-ExpectedArtist', track.artist ?? '',
       ], { windowsHide: true, stdio: 'ignore' });

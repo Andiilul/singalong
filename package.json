@@ -1,13 +1,14 @@
 {
   "name": "electron-singalong",
   "productName": "SingAlong",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Desktop lyrics overlay for Windows",
-  "main": "main.js",
+  "main": "src/main/main.js",
   "scripts": {
     "start": "electron .",
     "build:installer": "node build/installer.js",
-    "check": "node --check main.js && node --check preload.js && node --check controls-preload.js && node --check playback.js && node --check playback-clock.js && node --check lyrics.js && node --check build/installer.js && node --check window-position.js && node --check confirm-preload.js && node --check build/wizard.js"
+    "check": "node --check src/main/main.js && node --check src/renderer/overlay/preload.js && node --check src/renderer/settings/controls-preload.js && node --check src/main/playback.js && node --check src/main/playback-clock.js && node --check src/main/lyrics.js && node --check build/installer.js && node --check src/main/window-position.js && node --check src/renderer/confirmation/confirm-preload.js && node --check build/wizard.js && node --check src/main/settings.js && node --check src/renderer/move-toolbar/move-toolbar-preload.js",
+    "test": "node --test tests/settings.test.cjs"
   },
   "keywords": [],
   "author": "",

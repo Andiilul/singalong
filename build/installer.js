@@ -42,13 +42,7 @@ async function buildInstaller() {
         directories: { output: engineDir, buildResources: __dirname },
         // PowerShell helpers must be real files that Windows can execute.
         asar: false,
-        files: [
-          'main.js', 'preload.js', 'playback.js', 'playback-clock.js', 'lyrics.js', 'window-position.js',
-          'overlay.html', 'overlay.css', 'controls.html', 'controls.css',
-          'controls-preload.js', 'spotify.ps1', 'fullscreen.ps1',
-          'confirm.html', 'confirm.css', 'confirm-preload.js',
-          'singalong-icon.png', 'font/**/*', 'locales/*.json', 'package.json',
-        ],
+        files: ['src/**/*', 'assets/**/*', 'package.json'],
         electronDist: path.join(projectDir, 'node_modules', 'electron', 'dist'),
         win: {
           target: 'nsis',

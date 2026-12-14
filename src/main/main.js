@@ -1,9 +1,14 @@
 const { app, BrowserWindow, globalShortcut, ipcMain, Menu, screen, shell, Tray } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
-const languages = { en: require('./locales/en.json'), id: require('./locales/id.json') };
+const languages = { en: require('../locales/en.json'), id: require('../locales/id.json') };
 const { followSpotify } = require('./playback');
 const { moveWindow, resizeWindow } = require('./window-position');
+const { palettes, decodeSettings, encodeSettings, writeSettings } = require('./settings');
+
+const appRoot = path.resolve(__dirname, '../..');
+const rendererRoot = path.join(__dirname, '../renderer');
+const iconPath = path.join(appRoot, 'assets/icons/singalong-icon.png');
 
 const quitShortcut = 'CommandOrControl+Alt+Q';
 const overlaySettings = {
@@ -14,6 +19,8 @@ const overlaySettings = {
   backgroundColor: '#0e0f16',
   allowClickThrough: true,
   freePositioning: false,
+  theme: 'midnight',
+  showPlaybackControls: true,
   horizontalAnchor: 'middle',
   verticalAnchor: 'bottom',
   horizontalPadding: 40,
@@ -24,14 +31,24 @@ const overlaySettings = {
 };
 
 app.whenReady().then(async () => {
-  const languageFile = path.join(app.getPath('userData'), 'language.json');
+  const settingsFile = path.join(app.getPath('userData'), 'settings.json');
+  let saved = decodeSettings({});
   let language = app.getLocale().startsWith('id') ? 'id' : 'en';
   try {
-    const saved = JSON.parse(fs.readFileSync(languageFile, 'utf8'));
-    if (Object.hasOwn(languages, saved.language)) language = saved.language;
+    saved = decodeSettings(JSON.parse(fs.readFileSync(settingsFile, 'utf8')));
   } catch (error) {
-    if (error.code !== 'ENOENT') console.warn('Could not load language preference');
+    if (error.code !== 'ENOENT') console.warn('Could not load settings; using defaults.');
   }
+  if (saved.language) language = saved.language;
+  else {
+    // Preserve the language preference from versions before settings.json.
+    try {
+      const legacy = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'language.json'), 'utf8'));
+      if (Object.hasOwn(languages, legacy.language)) language = legacy.language;
+    } catch { /* No legacy preference. */ }
+  }
+  Object.assign(overlaySettings, saved.overlay);
+  Object.assign(overlaySettings, palettes[overlaySettings.theme]);
   const t = (key) => languages[language][key] ?? languages.en[key] ?? key;
   const localizationState = () => ({ language, translations: languages[language] });
   const { x, y, width, height } = screen.getPrimaryDisplay().workArea;
@@ -53,10 +70,10 @@ app.whenReady().then(async () => {
     minimizable: false,
     maximizable: false,
     fullscreenable: false,
-    icon: path.join(__dirname, 'singalong-icon.png'),
+    icon: iconPath,
     show: false,
     webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
+      preload: path.join(rendererRoot, 'overlay', 'preload.js'),
       backgroundThrottling: false,
     },
   });
@@ -74,7 +91,14 @@ app.whenReady().then(async () => {
   let lyricsBounds;
   let moveMode = false;
   let dragStart = null;
-  let freePosition = null;
+  let dragTimer = null;
+  let freePosition = saved.freePosition;
+  let restoringFreePosition = Boolean(saved.freePosition && overlaySettings.freePositioning);
+  let settingsWindowPosition = saved.settingsWindow;
+  let moveToolbar = null;
+  let restoreSettingsAfterMove = false;
+  let saveTimer;
+  let escapeRegistered = false;
   let overLyrics = false;
   const focusRecoveryTimers = new Set();
   let fullscreenEndedAt = 0;
@@ -87,7 +111,7 @@ app.whenReady().then(async () => {
     for (const delay of [0, 150, 600, 1200]) {
       const timer = setTimeout(() => {
         focusRecoveryTimers.delete(timer);
-        if (quitting || overlay.isDestroyed() || overlayHidden) return;
+        if (quitting || overlay.isDestroyed() || overlayHidden || dragStart) return;
         if (fromFullscreen && delay === 600 && !confirmingClose && !controls?.isVisible()) {
           // Re-present the transparent HWND after the fullscreen swapchain releases the display.
           overlay.hide();
@@ -103,15 +127,70 @@ app.whenReady().then(async () => {
   overlay.on('restore', recoverOverlayFocus);
 
   function keepOverlayOnTop() {
-    if (quitting || overlay.isDestroyed() || overlayHidden) return;
+    if (quitting || overlay.isDestroyed() || overlayHidden || dragStart) return;
     overlay.setAlwaysOnTop(true, 'screen-saver');
     if (!overlay.isVisible()) overlay.showInactive();
     if (confirmingClose) return;
-    if (controls?.isVisible()) {
+    if (moveMode && moveToolbar?.isVisible()) {
+      overlay.moveTop();
+      moveToolbar.moveTop();
+    } else if (controls?.isVisible()) {
       controls.moveTop();
     } else {
       overlay.moveTop();
     }
+  }
+
+  function flushSettings() {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    writeSettings(settingsFile, encodeSettings(overlaySettings, freePosition, settingsWindowPosition, language));
+  }
+
+  function saveSettings() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try { flushSettings(); } catch (error) { console.error('Could not save settings', error); }
+    }, 200);
+  }
+
+  function clampSettingsPosition(window) {
+    const bounds = window.getBounds();
+    const requested = settingsWindowPosition ?? { x: bounds.x, y: bounds.y };
+    const area = screen.getDisplayNearestPoint(requested).workArea;
+    const x = Math.round(Math.max(area.x, Math.min(requested.x, area.x + Math.max(0, area.width - bounds.width))));
+    const y = Math.round(Math.max(area.y, Math.min(requested.y, area.y + Math.max(0, area.height - bounds.height))));
+    window.setPosition(x, y);
+  }
+
+  function positionMoveToolbar() {
+    if (!moveToolbar || moveToolbar.isDestroyed()) return;
+    const area = selectedDisplay().workArea;
+    const bounds = moveToolbar.getBounds();
+    moveWindow(moveToolbar, Math.round(area.x + (area.width - bounds.width) / 2),
+      Math.round(area.y + area.height - bounds.height - 20));
+  }
+
+  function createMoveToolbar() {
+    const window = new BrowserWindow({
+      width: 170, height: 58, frame: false, transparent: true, backgroundColor: '#00000000',
+      resizable: false, movable: false, minimizable: false, maximizable: false, fullscreenable: false,
+      skipTaskbar: true, alwaysOnTop: true, show: false,
+      webPreferences: { preload: path.join(rendererRoot, 'move-toolbar', 'move-toolbar-preload.js') },
+    });
+    moveToolbar = window;
+    window.setAlwaysOnTop(true, 'screen-saver');
+    window.on('close', event => {
+      if (!quitting && moveMode) { event.preventDefault(); setMoveMode(false); }
+    });
+    window.on('closed', () => { if (moveToolbar === window) moveToolbar = null; });
+    window.loadFile(path.join(rendererRoot, 'move-toolbar', 'move-toolbar.html')).then(() => {
+      if (!moveMode || window.isDestroyed() || moveToolbar !== window) return;
+      window.webContents.send('move-toolbar-state', { language, done: t('finishMoving') });
+      positionMoveToolbar();
+      window.showInactive();
+      keepOverlayOnTop();
+    }).catch(error => { console.error(error); setMoveMode(false); });
   }
 
   function selectedDisplay() {
@@ -139,7 +218,7 @@ app.whenReady().then(async () => {
 
   function toggleOverlay() {
     if (confirmingClose) return;
-    setMoveMode(false);
+    setMoveMode(false, false);
     overlayHidden = !overlayHidden;
     if (overlayHidden) overlay.hide();
     else revealOverlay();
@@ -174,19 +253,21 @@ app.whenReady().then(async () => {
     if (overlaySettings.freePositioning) {
       x = Math.round(Math.max(area.x - panelX, Math.min(freePosition?.x ?? bounds.x, area.x + limits.horizontalPadding - panelX)));
       y = Math.round(Math.max(area.y - panelY, Math.min(freePosition?.y ?? bounds.y, area.y + limits.verticalPadding - panelY)));
-      freePosition = { x, y };
+      // Keep the saved point until fonts and persisted layout have finished restoring.
+      if (!restoringFreePosition) freePosition = { x, y };
     }
     if (x !== bounds.x || y !== bounds.y) moveWindow(overlay, x, y);
   }
 
   function settingsState() {
-    return { ...overlaySettings, moveMode, positionLimits: positionLimits(), sizeLimits: sizeLimits(), hideShortcutAvailable,
+    return { ...overlaySettings, moveMode, gameMode, palettes, positionLimits: positionLimits(), sizeLimits: sizeLimits(), hideShortcutAvailable,
       monitors: screen.getAllDisplays().map(display => ({ id: String(display.id), label: display.label,
         width: Math.round(display.size.width * display.scaleFactor), height: Math.round(display.size.height * display.scaleFactor),
         primary: display.id === screen.getPrimaryDisplay().id })), ...localizationState() };
   }
 
   function revealOverlay() {
+    positionMoveToolbar();
     // Move onto the target display before converting the requested size to physical pixels.
     applyPosition();
     syncOverlaySize();
@@ -195,49 +276,110 @@ app.whenReady().then(async () => {
     keepOverlayOnTop();
   }
 
+  ipcMain.on('overlay-layout-ready', event => {
+    if (event.sender !== overlay.webContents) return;
+    restoringFreePosition = false;
+    applyPosition();
+  });
+
   ipcMain.on('lyrics-bounds', (event, bounds) => {
     if (event.sender !== overlay.webContents ||
         !bounds || !['left', 'top', 'right', 'bottom'].every(key => Number.isFinite(bounds[key]))) return;
     lyricsBounds = bounds;
+    // Apply content-driven resizing after release, not between drag frames.
+    if (dragStart) return;
     syncOverlaySize();
     applyPosition();
     if (controls && !controls.webContents.isLoading()) controls.webContents.send('settings-state', settingsState());
   });
 
-  function setMoveMode(active) {
+  function setMoveMode(active, restoreSettings = true) {
     if (quitting || overlay.isDestroyed()) return;
-    moveMode = Boolean(active && overlaySettings.freePositioning && !gameMode && !confirmingClose);
-    dragStart = null;
+    const next = Boolean(active && overlaySettings.freePositioning && !gameMode && !confirmingClose);
+    if (next === moveMode) return;
+    stopOverlayDrag();
+    moveMode = next;
+    overMenu = false;
+    if (next) {
+      restoreSettingsAfterMove = Boolean(controls?.isVisible());
+      if (controls) {
+        controls.webContents.send('settings-state', settingsState());
+        controls.hide();
+      }
+      escapeRegistered = globalShortcut.register('Escape', () => setMoveMode(false));
+      createMoveToolbar();
+    } else {
+      if (escapeRegistered) globalShortcut.unregister('Escape');
+      escapeRegistered = false;
+      const toolbar = moveToolbar;
+      moveToolbar = null;
+      if (toolbar && !toolbar.isDestroyed()) toolbar.destroy();
+      saveSettings();
+      if (restoreSettings && restoreSettingsAfterMove && controls && !controls.isDestroyed()) controls.show();
+      restoreSettingsAfterMove = false;
+    }
     applyOverlayState();
     if (controls && !controls.webContents.isLoading()) controls.webContents.send('settings-state', settingsState());
   }
 
   ipcMain.on('toggle-overlay-move', (event) => {
-    if (event.sender !== controls?.webContents) return;
+    if (event.sender !== controls?.webContents && event.sender !== overlay.webContents) return;
     if (overlayHidden) { overlayHidden = false; revealOverlay(); updateTrayLanguage(); }
     setMoveMode(!moveMode);
   });
   ipcMain.on('finish-overlay-move', (event) => {
-    if (event.sender === overlay.webContents) setMoveMode(false);
+    if (event.sender === overlay.webContents || event.sender === moveToolbar?.webContents) setMoveMode(false);
   });
+  function updateOverlayDrag() {
+    if (!dragStart) return;
+    const cursor = screen.getCursorScreenPoint();
+    const { bounds, origin, limits } = dragStart;
+    const x = Math.round(Math.max(limits.left, Math.min(bounds.x + cursor.x - origin.x, limits.right)));
+    const y = Math.round(Math.max(limits.top, Math.min(bounds.y + cursor.y - origin.y, limits.bottom)));
+    if (x === dragStart.lastX && y === dragStart.lastY) return;
+    // Geometry is captured once at pointer-down. Native SWP_NOSIZE never resizes here.
+    moveWindow(overlay, x, y);
+    freePosition = { x, y };
+    dragStart.lastX = x;
+    dragStart.lastY = y;
+  }
+
+  function stopOverlayDrag() {
+    clearInterval(dragTimer);
+    dragTimer = null;
+    if (!dragStart) return;
+    // Include the final cursor position even when release falls between timer ticks.
+    updateOverlayDrag();
+    dragStart = null;
+    syncOverlaySize();
+    applyPosition();
+    saveSettings();
+  }
+
   ipcMain.on('start-overlay-drag', (event) => {
-    if (event.sender !== overlay.webContents || !moveMode || gameMode || !overlaySettings.freePositioning) return;
-    dragStart = { cursor: screen.getCursorScreenPoint(), bounds: overlay.getBounds() };
+    if (event.sender !== overlay.webContents || !moveMode || gameMode || !overlaySettings.freePositioning || dragStart) return;
+    const bounds = overlay.getBounds();
+    const content = overlay.getContentBounds();
+    const area = selectedDisplay().bounds;
+    const space = positionLimits();
+    const panelX = (lyricsBounds?.left ?? 0) + content.x - bounds.x;
+    const panelY = (lyricsBounds?.top ?? 0) + content.y - bounds.y;
+    dragStart = {
+      bounds, origin: screen.getCursorScreenPoint(), lastX: bounds.x, lastY: bounds.y,
+      limits: { left: area.x - panelX, top: area.y - panelY,
+        right: area.x + space.horizontalPadding - panelX, bottom: area.y + space.verticalPadding - panelY },
+    };
+    // Independent ~120 Hz sampling while dragging; hover keeps its cheaper idle timer.
+    dragTimer = setInterval(updateOverlayDrag, 8);
   });
   ipcMain.on('stop-overlay-drag', (event) => {
-    if (event.sender === overlay.webContents) dragStart = null;
+    if (event.sender === overlay.webContents) stopOverlayDrag();
   });
-  overlay.on('blur', () => { dragStart = null; });
+  overlay.on('blur', stopOverlayDrag);
 
   function updateCursorHover() {
-    if (dragStart && moveMode) {
-      const cursor = screen.getCursorScreenPoint();
-      freePosition = { x: dragStart.bounds.x + cursor.x - dragStart.cursor.x,
-        y: dragStart.bounds.y + cursor.y - dragStart.cursor.y };
-      applyPosition();
-    }
     let hovered = false;
-    if (lyricsBounds && overlaySettings.reduceOpacityOnHover) {
+    if (!moveMode && lyricsBounds && overlaySettings.reduceOpacityOnHover) {
       const cursor = screen.getCursorScreenPoint();
       const origin = overlay.getContentBounds();
       const x = cursor.x - origin.x;
@@ -267,10 +409,10 @@ app.whenReady().then(async () => {
     if (!active) fullscreenEndedAt = Date.now();
     gameMode = active;
     if (active) {
-      moveMode = false;
-      dragStart = null;
+      setMoveMode(false, false);
       overMenu = false;
     }
+    if (controls && !controls.webContents.isLoading()) controls.webContents.send('settings-state', settingsState());
     applyOverlayState();
     keepOverlayOnTop();
     if (!active && overlay.isFocused()) recoverOverlayFocus();
@@ -303,7 +445,7 @@ app.whenReady().then(async () => {
           skipTaskbar: true,
           backgroundColor: '#15141e',
           show: false,
-          webPreferences: { preload: path.join(__dirname, 'confirm-preload.js') },
+          webPreferences: { preload: path.join(rendererRoot, 'confirmation', 'confirm-preload.js') },
         });
         confirmation.setAlwaysOnTop(true, 'screen-saver');
         let accepted = false;
@@ -317,7 +459,7 @@ app.whenReady().then(async () => {
           ipcMain.removeListener('confirm-exit-result', respond);
           resolve(accepted);
         });
-        confirmation.loadFile(path.join(__dirname, 'confirm.html')).then(() => {
+        confirmation.loadFile(path.join(rendererRoot, 'confirmation', 'confirm.html')).then(() => {
           if (confirmation.isDestroyed()) return;
           confirmation.webContents.send('confirmation-language', localizationState());
           confirmation.show();
@@ -336,6 +478,7 @@ app.whenReady().then(async () => {
   overlay.on('close', (event) => void confirmExit(overlay, event));
 
   async function openSettings() {
+    if (moveMode) setMoveMode(false, false);
     if (controls) {
       if (!controls.webContents.isLoading()) controls.show();
       return;
@@ -355,15 +498,21 @@ app.whenReady().then(async () => {
       backgroundColor: '#15141e',
       show: false,
       webPreferences: {
-        preload: path.join(__dirname, 'controls-preload.js'),
+        preload: path.join(rendererRoot, 'settings', 'controls-preload.js'),
       },
     });
     window.setAlwaysOnTop(true, 'screen-saver');
     controls = window;
+    clampSettingsPosition(window);
+    window.on('move', () => {
+      const bounds = window.getBounds();
+      settingsWindowPosition = { x: bounds.x, y: bounds.y };
+      saveSettings();
+    });
     window.on('close', (event) => void confirmExit(window, event));
     window.on('closed', () => { controls = null; setMoveMode(false); });
     try {
-      await window.loadFile(path.join(__dirname, 'controls.html'));
+      await window.loadFile(path.join(rendererRoot, 'settings', 'controls.html'));
       window.webContents.send('settings-state', settingsState());
       window.show();
     } catch (error) {
@@ -399,11 +548,12 @@ app.whenReady().then(async () => {
       overlaySettings.fontSize = value;
     } else if (name === 'panelWidth' && Number.isInteger(value) && value >= sizeLimits().minWidth && value <= sizeLimits().maxWidth) {
       overlaySettings.panelWidth = value;
-    } else if (['backgroundColor', 'textColor'].includes(name) && typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)) {
-      overlaySettings[name] = value;
+    } else if (name === 'theme' && Object.hasOwn(palettes, value)) {
+      overlaySettings.theme = value;
+      Object.assign(overlaySettings, palettes[value]);
     } else if (name === 'freePositioning' && typeof value === 'boolean') {
       overlaySettings.freePositioning = value;
-      freePosition = value ? { x: overlay.getBounds().x, y: overlay.getBounds().y } : null;
+      if (value && !freePosition) freePosition = { x: overlay.getBounds().x, y: overlay.getBounds().y };
       setMoveMode(false);
     } else if ((name === 'allowClickThrough' || name === 'reduceOpacityOnHover') && typeof value === 'boolean') {
       overlaySettings[name] = value;
@@ -413,14 +563,22 @@ app.whenReady().then(async () => {
     applyOverlayState();
     applyPosition();
     controls.webContents.send('settings-state', settingsState());
+    saveSettings();
   });
 
   ipcMain.on('reset-overlay-size', (event) => {
     if (event.sender !== controls?.webContents) return;
     overlaySettings.fontSize = 26;
     overlaySettings.panelWidth = 680;
+    saveSettings();
     applyOverlayState();
     revealOverlay();
+  });
+
+  ipcMain.on('set-controller-visible', (event, visible) => {
+    if (event.sender !== overlay.webContents || typeof visible !== 'boolean') return;
+    overlaySettings.showPlaybackControls = visible;
+    saveSettings();
   });
 
   ipcMain.on('dismiss-settings', (event) => {
@@ -437,11 +595,11 @@ app.whenReady().then(async () => {
     }
   });
 
-  await overlay.loadFile(path.join(__dirname, 'overlay.html'));
+  await overlay.loadFile(path.join(rendererRoot, 'overlay', 'overlay.html'));
   if (!app.isPackaged && process.argv.includes('--devtools')) {
     overlay.webContents.openDevTools({ mode: 'detach' });
   }
-  const tray = new Tray(path.join(__dirname, 'singalong-icon.png'));
+  const tray = new Tray(iconPath);
   tray.setToolTip('SingAlong');
   function updateTrayLanguage() {
     tray.setContextMenu(Menu.buildFromTemplate([
@@ -451,12 +609,12 @@ app.whenReady().then(async () => {
         overlayHidden = false;
         updateTrayLanguage();
         overlaySettings.freePositioning = false;
-        freePosition = null;
         setMoveMode(false);
         overlaySettings.horizontalAnchor = 'middle';
         overlaySettings.verticalAnchor = 'bottom';
         overlaySettings.verticalPadding = 40;
         revealOverlay();
+        saveSettings();
       } },
       { type: 'separator' },
       { label: t('exit'), click: () => app.quit() },
@@ -481,14 +639,12 @@ app.whenReady().then(async () => {
   };
   ipcMain.handle('set-language', (event, value) => {
     if (event.sender !== controls?.webContents || !Object.hasOwn(languages, value)) return false;
-    try {
-      fs.mkdirSync(path.dirname(languageFile), { recursive: true });
-      fs.writeFileSync(languageFile + '.tmp', JSON.stringify({ language: value }));
-      fs.renameSync(languageFile + '.tmp', languageFile);
-    } catch {
+    const previousLanguage = language;
+    language = value;
+    try { flushSettings(); } catch {
+      language = previousLanguage;
       return false;
     }
-    language = value;
     applyOverlayState();
     if (lastPlaybackFrame) publishPlayback(lastPlaybackFrame);
     controls.webContents.send('settings-state', settingsState());
@@ -515,7 +671,10 @@ app.whenReady().then(async () => {
     return stopPlayback.control(action, trackKey);
   });
   app.once('before-quit', () => {
+    stopOverlayDrag();
     quitting = true;
+    try { flushSettings(); } catch (error) { console.error('Could not save settings', error); }
+    if (moveToolbar && !moveToolbar.isDestroyed()) moveToolbar.destroy();
     stopPlayback();
     ipcMain.removeHandler('seek-spotify');
     ipcMain.removeHandler('control-spotify');
@@ -541,6 +700,9 @@ app.whenReady().then(async () => {
   });
   const cursorTimer = setInterval(updateCursorHover, 32);
   overlay.on('closed', () => {
+    clearInterval(dragTimer);
+    dragTimer = null;
+    dragStart = null;
     clearInterval(topmostTimer);
     for (const timer of focusRecoveryTimers) clearTimeout(timer);
     focusRecoveryTimers.clear();

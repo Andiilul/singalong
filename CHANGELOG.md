@@ -4,6 +4,38 @@ Perubahan SingAlong dicatat di file ini. Versi **0.x** menandai tahap pengembang
 
 ## [Unreleased]
 
+### Diubah
+
+- File aplikasi dirapikan ke src/main, src/renderer, src/helpers, src/locales, dan assets; jalur development, preload, font/ikon, helper PowerShell, test, dan packaging disesuaikan.
+
+### Diperbaiki
+
+- Pergerakan Posisi bebas memakai loop drag khusus dengan target interval 8 ms (frekuensi nyata mengikuti timer OS), geometri dicache saat mulai drag, dan resize konten ditunda sampai dilepas. Pembaruan drag tidak lagi bergantung pada timer hover 32 ms.
+- Watchdog topmost/focus recovery tidak mengurutkan ulang window di tengah drag.
+
+## [0.4.1] - 2026-12-03
+
+### Ditambahkan
+
+- Penyimpanan otomatis di settings.json pada direktori data pengguna: mode/posisi free, anchor/padding, posisi jendela pengaturan, palette, opacity, ukuran, bahasa, click-through, hover fading, dan visibilitas controller.
+- Shortcut move dengan ikon panah empat arah di sebelah kanan tombol controller overlay; hanya muncul ketika Posisi bebas aktif.
+- Toolbar Done/Selesai terpisah di tengah bawah monitor terpilih, tetap diam saat panel dipindahkan.
+- Lima pasangan warna Midnight, Lavender, Forest, Rose, dan Light dengan preview serta indikator pilihan.
+
+### Diubah
+
+- Settings disembunyikan sementara selama Move dan kembali setelah Done/Esc jika sebelumnya terbuka.
+- Tombol Move berubah warna saat aktif; pemilih warna bebas diganti palette dengan opacity background/teks tetap terpisah.
+- Pilihan monitor dan state moving/hidden tidak disimpan; startup memakai monitor utama, posisi dijaga tetap terjangkau, dan mode pindah selalu terkunci.
+- Preferensi bahasa dari language.json versi sebelumnya dibaca sebagai migrasi ke settings.json.
+
+### Diperbaiki
+
+- Area drag tidak lagi tertutup settings dan tombol Done tidak lagi berada di panel lirik yang ikut berpindah.
+- Hover fading dinonaktifkan sementara saat moving tanpa menimpa preferensi pengguna.
+- Drag zone memakai warna solid sendiri serta garis terang/gelap agar tidak menyatu dengan palette panel.
+- Posisi bebas tetap diingat saat beralih ke anchor dan kembali; pengaturan invalid di JSON diabaikan tanpa mengganti default dengan nilai yang tidak aman.
+
 ## [0.4.0] - 2026-12-03
 
 ### Ditambahkan

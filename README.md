@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="singalong-icon.png" alt="SingAlong icon" width="96" height="96">
+  <img src="assets/icons/singalong-icon.png" alt="SingAlong icon" width="96" height="96">
   <h1>SingAlong</h1>
   <p><strong>Your lyrics. Above the game.</strong></p>
   <p>A customizable Spotify lyric overlay for Windows.<br>Follow every line, preview what comes next, and keep singing while you play.</p>
@@ -53,7 +53,7 @@ SingAlong is in early development. Playback synchronization and fullscreen behav
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | **Follow the song**    | Current and upcoming lyric lines, smooth transitions, and a music-note indicator during marked instrumental gaps.     |
 | **Control playback**   | Play/pause, previous/next, a seek slider, and one-click re-sync. Hide the controller when you want a simpler overlay. |
-| **Make it yours**      | Separate background and text colors and opacity, plus optional hover fading.                                          |
+| **Make it yours**      | Five paired color palettes, independent background/text opacity, and optional hover fading.                                          |
 | **Choose your layout** | Monitor selection, screen anchors, padding, lyric font size, and panel width with automatic height.                   |
 | **Keep playing**       | Click-through interaction and automatic Game Mode for detected fullscreen windows.                                    |
 | **Keep it handy**      | Hide/show hotkey, tray controls, custom settings, and English/Indonesian localization.                                |
@@ -69,11 +69,12 @@ SingAlong is in early development. Playback synchronization and fullscreen behav
 
 ## Make it yours
 
-- **Background & Text:** adjust colors and opacity independently.
+- **Palette:** choose Midnight, Lavender, Forest, Rose, or Light for matched background/text colors. Adjust background and text opacity independently below.
 - **Position:** select a monitor, choose horizontal and vertical anchors, and set padding from the screen edges. Zero padding places the panel at the selected edge; centered axes do not use padding.
-- **Free positioning:** enable the switch under Position, then click **Move SingAlong Overlay**. Drag the dedicated handle and click **Done** or press **Esc** to lock it again. Anchors and padding are disabled in this mode; moving is unavailable in Game Mode.
+- **Free positioning:** enable the switch under Position, then click **Move SingAlong Overlay** or the four-arrow move button beside the controller toggle in the overlay. Settings hide temporarily while a solid, high-contrast drag zone appears. Drag to reposition, then click **Done** on the separate toolbar at the bottom center of the selected monitor, or press **Esc**. Settings reappear if they were open. Hover fading is temporarily suspended while moving; anchors and padding are disabled in free mode. Moving is unavailable in Game Mode.
 - **Size:** adjust the main lyric font from 18–48 px and change panel width. The upcoming line uses a smaller font, and height follows the content. Reset sizes restores the defaults.
-- **Language:** switch between English and Bahasa Indonesia. The language selection is remembered after restarting; other appearance and position settings currently apply for the session.
+- **Language:** switch between English and Bahasa Indonesia. Lyrics retain their original language.
+- **Remember your setup:** language, palette, opacity, size, click-through, hover fading, controller visibility, settings-window position, and separate free/anchor positions are saved automatically in `settings.json` inside the app’s user data folder. On Windows the app’s user data folder is under `%APPDATA%`. Existing language preferences are migrated automatically. Monitor selection and moving/hidden state are not saved: startup uses the primary display, locks movement, and keeps restored positions within the screen.
 
 If a selected monitor is disconnected, the overlay falls back to the primary display. Settings appear above the overlay.
 
@@ -108,6 +109,19 @@ Found incorrect lyrics, a timing issue, or an overlay problem? [Open an issue](h
 The [beta testing checklist (Indonesian)](BETA_TESTING.md) includes test scenarios, expected results, and a bug-report template.
 
 ## Changelog
+
+### Unreleased
+
+- Smoother free-position dragging with less window-management work during movement and deferred content resizing until release.
+
+### 0.4.1 — December 3, 2026
+
+- Automatically remember appearance, behavior, free/anchor positions, language, and the settings-window position across restarts.
+- Replace unrestricted color pickers with five paired palettes and independent opacity controls.
+- Hide settings while moving and provide a separate Done toolbar at the bottom center of the selected monitor.
+- Add a four-arrow move shortcut beside the controller toggle when free positioning is enabled; highlight it while moving.
+- Use a solid, high-contrast drag zone and temporarily suspend hover fading during movement.
+- Preserve free and anchor positions separately; always start with movement locked and fall back to the primary display.
 
 ### 0.4.0 — December 3, 2026
 

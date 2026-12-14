@@ -9,7 +9,7 @@
 </head>
 <body>
   <header class="titlebar">
-    <img src="singalong-icon.png" width="24" height="24" alt="">
+    <img src="../../../assets/icons/singalong-icon.png" width="24" height="24" alt="">
     <span>SingAlong</span>
     <div class="window-actions">
       <button id="dismiss-settings" class="window-button" type="button" title="Sembunyikan pengaturan" aria-label="Sembunyikan pengaturan"><span class="minimize-icon"></span></button>
@@ -85,9 +85,19 @@
         <p id="hide-shortcut"></p>
       </div>
     </section>
+    <h2 data-i18n="palette">Palette</h2>
+    <section class="settings palette-section">
+      <div id="palette-options" role="group" aria-label="Color palette">
+        <button type="button" class="palette-option" data-theme="midnight" aria-pressed="false"><span class="palette-swatch" aria-hidden="true">Aa</span><span data-i18n="themeMidnight">Midnight</span></button>
+        <button type="button" class="palette-option" data-theme="lavender" aria-pressed="false"><span class="palette-swatch" aria-hidden="true">Aa</span><span data-i18n="themeLavender">Lavender</span></button>
+        <button type="button" class="palette-option" data-theme="forest" aria-pressed="false"><span class="palette-swatch" aria-hidden="true">Aa</span><span data-i18n="themeForest">Forest</span></button>
+        <button type="button" class="palette-option" data-theme="rose" aria-pressed="false"><span class="palette-swatch" aria-hidden="true">Aa</span><span data-i18n="themeRose">Rose</span></button>
+        <button type="button" class="palette-option" data-theme="light" aria-pressed="false"><span class="palette-swatch" aria-hidden="true">Aa</span><span data-i18n="themeLight">Light</span></button>
+      </div>
+      <p class="position-help" data-i18n="paletteHelp">Matched background and text colors. Adjust their opacity separately below.</p>
+    </section>
     <h2 data-i18n="background">Background</h2>
     <section class="settings">
-      <label class="switch-row"><span data-i18n="color">Warna</span> <input id="backgroundColor" type="color" value="#0e0f16"></label>
       <div class="slider-row">
         <div class="slider-label">
           <label for="backgroundOpacity" data-i18n="opacity">Opacity</label>
@@ -98,7 +108,6 @@
     </section>
     <h2 data-i18n="text">Teks</h2>
     <section class="settings">
-      <label class="switch-row"><span data-i18n="color">Warna</span> <input id="textColor" type="color" value="#ffffff"></label>
       <div class="slider-row">
         <div class="slider-label">
           <label for="textOpacity" data-i18n="opacity">Opacity</label>

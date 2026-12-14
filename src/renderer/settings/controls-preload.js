@@ -66,8 +66,16 @@ window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('hide-shortcut').textContent = settings.hideShortcutAvailable ? translations.hideShortcut : translations.hideShortcutUnavailable;
     for (const id of ['horizontalAnchor', 'verticalAnchor']) document.getElementById(id).disabled = settings.freePositioning;
     const moveButton = document.getElementById('move-overlay');
-    moveButton.disabled = !settings.freePositioning;
-    moveButton.dataset.i18n = settings.moveMode ? 'finishMoving' : 'moveOverlay';
+    moveButton.disabled = !settings.freePositioning || settings.gameMode;
+    moveButton.classList.toggle('active', settings.moveMode);
+    moveButton.dataset.i18n = settings.moveMode ? 'moving' : 'moveOverlay';
+    document.getElementById('palette-options').setAttribute('aria-label', translations.palette);
+    for (const button of document.querySelectorAll('[data-theme]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.theme === settings.theme));
+      const palette = settings.palettes[button.dataset.theme];
+      button.style.setProperty('--swatch-bg', palette.backgroundColor);
+      button.style.setProperty('--swatch-text', palette.textColor);
+    }
     const middleX = settings.horizontalAnchor === 'middle';
     const middleY = settings.verticalAnchor === 'middle';
     document.querySelector('#horizontalPadding').disabled = settings.freePositioning || middleX;
@@ -98,6 +106,9 @@ window.addEventListener('DOMContentLoaded', () => {
       }
     }
   });
+  for (const button of document.querySelectorAll('[data-theme]')) {
+    button.addEventListener('click', () => ipcRenderer.send('update-overlay-setting', 'theme', button.dataset.theme));
+  }
   document.querySelector('#move-overlay').addEventListener('click', () => ipcRenderer.send('toggle-overlay-move'));
   document.querySelector('#reset-size').addEventListener('click', () => ipcRenderer.send('reset-overlay-size'));
   document.querySelector('#dismiss-settings').addEventListener('click', () => ipcRenderer.send('dismiss-settings'));

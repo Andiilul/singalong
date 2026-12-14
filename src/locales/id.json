@@ -64,5 +64,13 @@
   "moveOverlay": "Pindahkan Overlay SingAlong",
   "finishMoving": "Selesai",
   "dragOverlay": "Geser di sini untuk memindahkan",
-  "moveHelp": "Aktifkan posisi bebas, lalu tekan Pindahkan untuk membuka handle geser. Tekan Selesai atau Esc untuk mengunci kembali. Pemindahan nonaktif di Game Mode."
+  "moveHelp": "Tekan Pindahkan untuk menyembunyikan pengaturan sementara dan membuka area geser. Tekan Selesai pada toolbar terpisah atau Esc untuk mengunci. Pemindahan nonaktif di Game Mode.",
+  "moving": "Memindahkan…",
+  "palette": "Palet warna",
+  "paletteHelp": "Pasangan warna background dan teks. Atur opacity masing-masing di bawah.",
+  "themeMidnight": "Midnight",
+  "themeLavender": "Lavender",
+  "themeForest": "Forest",
+  "themeRose": "Rose",
+  "themeLight": "Terang"
 }
